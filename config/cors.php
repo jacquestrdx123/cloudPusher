@@ -18,7 +18,8 @@ return [
 
     'allowed_origins' => array_values(array_unique(array_merge(
         // Deployed PWA frontend.
-        ['https://push-ncloud.on-forge.com'],
+        // (the on-forge.com host is the old name, kept while it still resolves).
+        ['https://cloud-pusher.heartbeatnetworks.com', 'https://push-ncloud.on-forge.com'],
         // Local dev server + native Capacitor webview origins.
         // iOS webview reports `capacitor://localhost`; Android (androidScheme: 'https') reports `https://localhost`.
         ['http://localhost:5173', 'http://localhost', 'https://localhost', 'capacitor://localhost', 'ionic://localhost'],
