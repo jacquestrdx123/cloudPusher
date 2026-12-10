@@ -6,6 +6,9 @@ use App\Models\PushNotification;
 use App\Models\User;
 use App\Notifications\WebhookPushNotification;
 use Illuminate\Notifications\Events\NotificationFailed;
+use Kreait\Firebase\Exception\Messaging\NotFound;
+use Kreait\Firebase\Messaging\MessageTarget;
+use Kreait\Firebase\Messaging\SendReport;
 use NotificationChannels\Apn\ApnChannel;
 use NotificationChannels\Fcm\FcmChannel;
 
@@ -50,5 +53,20 @@ it('keeps provider failure data alongside an exception message', function () {
         ->and(json_decode($delivery->error, true))->toBe([
             'token' => 'abc123',
             'exception' => 'TypeError: Argument #1 must be of type array',
+        ]);
+});
+
+it('records the token and firebase error from an fcm send report', function () {
+    $delivery = failedDeliveryFor(FcmChannel::class, [
+        'report' => SendReport::failure(
+            MessageTarget::with(MessageTarget::TOKEN, 'stale-fcm-token'),
+            new NotFound('Requested entity was not found.'),
+        ),
+    ]);
+
+    expect($delivery->channel)->toBe('fcm')
+        ->and(json_decode($delivery->error, true))->toBe([
+            'token' => 'stale-fcm-token',
+            'error' => 'NotFound: Requested entity was not found.',
         ]);
 });
