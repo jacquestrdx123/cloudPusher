@@ -51,7 +51,7 @@ class UsersRelationManager extends RelationManager
                         $tenant = Filament::getTenant();
 
                         if ($tenant instanceof Company) {
-                            return $query->whereBelongsTo($tenant, 'company');
+                            return $query->membersOf($tenant);
                         }
 
                         return $query;
