@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\V1\AuthController;
+use App\Http\Controllers\Api\V1\ChatController;
 use App\Http\Controllers\Api\V1\CompanyInvitationController;
 use App\Http\Controllers\Api\V1\CompanySyncController;
 use App\Http\Controllers\Api\V1\DeviceTokenController;
@@ -110,6 +111,29 @@ Route::get('v1/{company:slug}/groups', [GroupController::class, 'index'])
 Route::post('v1/{company:slug}/messages', [MessageController::class, 'store'])
     ->middleware(['user.token', 'throttle:mobile-message'])
     ->name('api.v1.messages.store');
+
+Route::prefix('v1/{company:slug}/chats')
+    ->middleware(['user.token', 'throttle:chat'])
+    ->group(function (): void {
+        Route::get('/', [ChatController::class, 'index'])
+            ->name('api.v1.chats.index');
+
+        Route::post('direct', [ChatController::class, 'openDirect'])
+            ->name('api.v1.chats.direct');
+
+        Route::get('{conversation}/messages', [ChatController::class, 'messages'])
+            ->name('api.v1.chats.messages.index');
+
+        Route::post('{conversation}/messages', [ChatController::class, 'storeMessage'])
+            ->middleware('throttle:mobile-message')
+            ->name('api.v1.chats.messages.store');
+
+        Route::get('{conversation}/messages/{message}/receipts', [ChatController::class, 'receipts'])
+            ->name('api.v1.chats.messages.receipts');
+
+        Route::post('{conversation}/read', [ChatController::class, 'markRead'])
+            ->name('api.v1.chats.read');
+    });
 
 Route::prefix('v1/{company:slug}')
     ->middleware(['company.or.user.token', 'throttle:push-api'])

@@ -87,6 +87,11 @@ class AppServiceProvider extends ServiceProvider
                     'message' => 'You are sending messages too quickly. Please wait a minute and try again.',
                 ], 429, $headers));
         });
+
+        RateLimiter::for('chat', function (Request $request) {
+            return Limit::perMinute((int) config('pushservice.auth.chat_rate_limit', 240))
+                ->by('user:'.($request->user()?->getAuthIdentifier() ?? $request->ip()));
+        });
     }
 
     // Notification delivery/pruning listeners (RecordNotificationDelivery,
