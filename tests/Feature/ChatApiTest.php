@@ -228,6 +228,53 @@ it('quotes a received push notification as reply or forward context', function (
     Notification::assertSentTo($this->thabo, ChatMessageNotification::class, fn (ChatMessageNotification $push) => $push->body === 'Depot closed Friday');
 });
 
+it('lets a chat member who never received a shared notification open its details', function () {
+    $chat = openDirectChat($this->company, $this->lerato, $this->thabo);
+    $notification = PushNotification::factory()->for($this->company)->create([
+        'title' => 'New price list',
+        'body' => 'Effective Monday.',
+        'data' => ['image' => 'https://example.com/prices.png', 'url' => 'https://example.com/prices'],
+        'sent_by_user_id' => $this->lerato->id,
+    ]);
+
+    $this->postJson(route('api.v1.chats.messages.store', [$this->company, $chat]), [
+        'push_notification_id' => $notification->id,
+        'context_kind' => 'forward',
+    ], chatAuth($this->lerato))
+        ->assertCreated()
+        ->assertJsonPath('data.context.payload.image', 'https://example.com/prices.png');
+
+    // Thabo was never a recipient, yet the chat gives him the whole notification.
+    expect(UserNotification::where('user_id', $this->thabo->id)->exists())->toBeFalse();
+
+    $this->getJson(route('api.v1.chats.messages.index', [$this->company, $chat]), chatAuth($this->thabo))
+        ->assertOk()
+        ->assertJsonPath('data.0.context.title', 'New price list')
+        ->assertJsonPath('data.0.context.body', 'Effective Monday.')
+        ->assertJsonPath('data.0.context.payload.image', 'https://example.com/prices.png')
+        ->assertJsonPath('data.0.context.payload.url', 'https://example.com/prices')
+        ->assertJsonPath('data.0.context.sent_at', $notification->created_at->toJSON());
+});
+
+it('keeps the quoted title and body when the original notification has been removed', function () {
+    $chat = openDirectChat($this->company, $this->lerato, $this->thabo);
+    ChatMessage::factory()->create([
+        'conversation_id' => $chat->id,
+        'user_id' => $this->lerato->id,
+        'body' => '',
+        'push_notification_id' => null,
+        'context_kind' => 'forward',
+        'context_title' => 'Old notice',
+        'context_body' => 'Gone from the server.',
+    ]);
+
+    $this->getJson(route('api.v1.chats.messages.index', [$this->company, $chat]), chatAuth($this->thabo))
+        ->assertOk()
+        ->assertJsonPath('data.0.context.title', 'Old notice')
+        ->assertJsonPath('data.0.context.payload', null)
+        ->assertJsonPath('data.0.context.sent_at', null);
+});
+
 it('refuses to quote a notification the member never received', function () {
     $chat = openDirectChat($this->company, $this->lerato, $this->thabo);
     $notification = PushNotification::factory()->for($this->company)->create();

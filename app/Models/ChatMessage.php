@@ -24,6 +24,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $updated_at
  * @property-read Conversation $conversation
  * @property-read User $sender
+ * @property-read PushNotification|null $pushNotification
  * @property-read Collection<int, ChatMessageReceipt> $receipts
  */
 #[Fillable([
@@ -61,6 +62,16 @@ class ChatMessage extends Model
     public function sender(): BelongsTo
     {
         return $this->belongsTo(User::class, 'user_id');
+    }
+
+    /**
+     * The push notification this message quotes, while it still exists.
+     *
+     * @return BelongsTo<PushNotification, $this>
+     */
+    public function pushNotification(): BelongsTo
+    {
+        return $this->belongsTo(PushNotification::class);
     }
 
     /**

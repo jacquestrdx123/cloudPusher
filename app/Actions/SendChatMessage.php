@@ -57,7 +57,7 @@ class SendChatMessage
             ));
         }
 
-        return $chatMessage->load(['sender', 'receipts']);
+        return $chatMessage->load(['sender', 'receipts', 'pushNotification']);
     }
 
     /**

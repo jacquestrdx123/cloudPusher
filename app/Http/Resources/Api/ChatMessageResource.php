@@ -3,6 +3,7 @@
 namespace App\Http\Resources\Api;
 
 use App\Models\ChatMessage;
+use App\Models\PushNotification;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -34,8 +35,17 @@ class ChatMessageResource extends JsonResource
                 'push_notification_id' => $this->push_notification_id,
                 'title' => $this->context_title,
                 'body' => $this->context_body,
+                // Sharing a notification into a chat shares its picture and link
+                // too, so members who never received it can still open it.
+                'payload' => $this->quotedNotification()?->data,
+                'sent_at' => $this->quotedNotification()?->created_at,
             ],
             'created_at' => $this->created_at,
         ];
+    }
+
+    private function quotedNotification(): ?PushNotification
+    {
+        return $this->resource->relationLoaded('pushNotification') ? $this->pushNotification : null;
     }
 }
