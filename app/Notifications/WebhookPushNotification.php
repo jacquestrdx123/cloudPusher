@@ -192,24 +192,29 @@ class WebhookPushNotification extends Notification implements ShouldQueue
 
     public function toApn(object $notifiable): ApnMessage
     {
-        $message = ApnMessage::create()
+        $custom = ['push_notification_id' => (string) $this->pushNotificationId];
+
+        if ($this->imageUrl !== null && $this->imageUrl !== '') {
+            $custom['media_url'] = $this->imageUrl;
+            $custom['media_type'] = 'image';
+        }
+
+        foreach ($this->data as $key => $value) {
+            $custom[(string) $key] = $value;
+        }
+
+        /*
+         * Pass the custom payload as a single array: the key/value form of
+         * ApnMessage::custom() was removed in laravel-notification-channels/apn
+         * v6.5, while the array form works on every 6.x release.
+         */
+        return ApnMessage::create()
             ->title($this->title)
             ->body($this->body)
             ->sound($this->resolvedSound())
             ->category($this->resolvedCategory())
             ->mutableContent()
-            ->custom('push_notification_id', (string) $this->pushNotificationId);
-
-        if ($this->imageUrl !== null && $this->imageUrl !== '') {
-            $message->custom('media_url', $this->imageUrl);
-            $message->custom('media_type', 'image');
-        }
-
-        foreach ($this->data as $key => $value) {
-            $message->custom((string) $key, $value);
-        }
-
-        return $message;
+            ->custom($custom);
     }
 
     public function toMail(object $notifiable): MailMessage

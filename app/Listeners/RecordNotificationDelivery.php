@@ -11,6 +11,7 @@ use Illuminate\Notifications\Events\NotificationSent;
 use Illuminate\Support\Str;
 use NotificationChannels\Apn\ApnChannel;
 use NotificationChannels\Fcm\FcmChannel;
+use Throwable;
 
 class RecordNotificationDelivery
 {
@@ -57,8 +58,23 @@ class RecordNotificationDelivery
         }
     }
 
+    /**
+     * Build a readable error for the delivery row. Exceptions JSON-encode to
+     * an empty object, so their class and message are extracted explicitly.
+     */
     private function errorMessage(NotificationFailed $event): string
     {
-        return Str::limit(json_encode($event->data) ?: 'Delivery failed.', 1000);
+        $data = array_map(
+            fn (mixed $value): mixed => $value instanceof Throwable
+                ? class_basename($value).': '.$value->getMessage()
+                : $value,
+            $event->data,
+        );
+
+        if (count($data) === 1 && is_string($data['exception'] ?? null)) {
+            return Str::limit($data['exception'], 1000);
+        }
+
+        return Str::limit(json_encode($data) ?: 'Delivery failed.', 1000);
     }
 }
