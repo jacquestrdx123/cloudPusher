@@ -3,6 +3,7 @@
 namespace App\Listeners;
 
 use App\Models\DeviceToken;
+use App\Notifications\ChatMessageNotification;
 use App\Notifications\WebhookPushNotification;
 use Illuminate\Notifications\Events\NotificationFailed;
 use Illuminate\Support\Arr;
@@ -18,7 +19,8 @@ class PruneInvalidDeviceTokens
      */
     public function handle(NotificationFailed $event): void
     {
-        if (! $event->notification instanceof WebhookPushNotification) {
+        if (! $event->notification instanceof WebhookPushNotification
+            && ! $event->notification instanceof ChatMessageNotification) {
             return;
         }
 

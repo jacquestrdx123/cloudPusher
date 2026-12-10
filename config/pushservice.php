@@ -136,6 +136,7 @@ return [
         'otp_rate_limit' => (int) env('PUSH_OTP_RATE_LIMIT', 5),
         'login_rate_limit' => (int) env('PUSH_LOGIN_RATE_LIMIT', 10),
         'message_rate_limit' => (int) env('PUSH_MESSAGE_RATE_LIMIT', 30),
+        'chat_rate_limit' => (int) env('PUSH_CHAT_RATE_LIMIT', 240),
         'token_ttl_days' => (int) env('PUSH_USER_TOKEN_TTL_DAYS', 90),
     ],
 
