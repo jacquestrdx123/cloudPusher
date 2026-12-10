@@ -23,6 +23,8 @@ class UsersRelationManager extends RelationManager
 {
     protected static string $relationship = 'users';
 
+    protected static ?string $inverseRelationship = 'groups';
+
     public function form(Schema $schema): Schema
     {
         return $schema
