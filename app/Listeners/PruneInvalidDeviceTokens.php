@@ -7,6 +7,7 @@ use App\Notifications\WebhookPushNotification;
 use Illuminate\Notifications\Events\NotificationFailed;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Str;
+use Kreait\Firebase\Messaging\SendReport;
 use NotificationChannels\Apn\ApnChannel;
 use NotificationChannels\Fcm\FcmChannel;
 
@@ -25,11 +26,23 @@ class PruneInvalidDeviceTokens
             return;
         }
 
-        if (! $this->isPermanentFailure($event->data)) {
-            return;
-        }
+        $report = $event->data['report'] ?? null;
 
-        $token = $this->extractToken($event->data);
+        if ($report instanceof SendReport) {
+            // FCM reports per-token failures as an object that JSON-encodes to
+            // nothing, so it is inspected directly instead of by marker text.
+            if (! $report->messageWasSentToUnknownToken() && ! $report->messageTargetWasInvalid()) {
+                return;
+            }
+
+            $token = $report->target()->value();
+        } else {
+            if (! $this->isPermanentFailure($event->data)) {
+                return;
+            }
+
+            $token = $this->extractToken($event->data);
+        }
 
         if ($token === null) {
             return;

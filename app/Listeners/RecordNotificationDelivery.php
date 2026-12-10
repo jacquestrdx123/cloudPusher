@@ -9,6 +9,7 @@ use App\Notifications\WebhookPushNotification;
 use Illuminate\Notifications\Events\NotificationFailed;
 use Illuminate\Notifications\Events\NotificationSent;
 use Illuminate\Support\Str;
+use Kreait\Firebase\Messaging\SendReport;
 use NotificationChannels\Apn\ApnChannel;
 use NotificationChannels\Fcm\FcmChannel;
 use Throwable;
@@ -59,11 +60,25 @@ class RecordNotificationDelivery
     }
 
     /**
-     * Build a readable error for the delivery row. Exceptions JSON-encode to
-     * an empty object, so their class and message are extracted explicitly.
+     * Build a readable error for the delivery row. Exceptions and FCM send
+     * reports JSON-encode to an empty object, so their details are extracted
+     * explicitly.
      */
     private function errorMessage(NotificationFailed $event): string
     {
+        $report = $event->data['report'] ?? null;
+
+        if ($report instanceof SendReport) {
+            $error = $report->error();
+
+            return Str::limit((string) json_encode([
+                'token' => $report->target()->value(),
+                'error' => $error !== null
+                    ? class_basename($error).': '.$error->getMessage()
+                    : 'FCM rejected the message without an error.',
+            ], JSON_UNESCAPED_SLASHES), 1000);
+        }
+
         $data = array_map(
             fn (mixed $value): mixed => $value instanceof Throwable
                 ? class_basename($value).': '.$value->getMessage()
