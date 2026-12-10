@@ -85,7 +85,7 @@ class ChatController extends Controller
         $this->markReceived->delivered($user, $company, $conversation);
 
         $messages = $conversation->messages()
-            ->with(['sender', 'receipts'])
+            ->with(['sender', 'receipts', 'pushNotification'])
             ->when($request->filled('before_id'), fn ($query) => $query->where('id', '<', $request->integer('before_id')))
             ->latest('id')
             ->limit(min(max($request->integer('limit', 50), 1), 100))
